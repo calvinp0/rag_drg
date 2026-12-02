@@ -45,6 +45,35 @@ def test_crawl_stays_under_prefix_and_maps_urls(tmp_path, project):
     assert opt[0].software == "gaussian"
 
 
+def test_crawl_rewrites_links_into_one_view(tmp_path):
+    """A wiki whose print view links to its normal view (CFOUR's PmWiki): `rewrite` sends every
+    link back to the print view, so no page is fetched twice and none with the sidebar."""
+    hits = []
+
+    class Wiki(_Quiet):
+        def do_GET(self):
+            hits.append(self.path)
+            printed = self.path.endswith("?action=print")
+            body = ('<a href="/w?n=Main.Zmat">normal view</a><a href="/w?n=Main.Basis?action=print">print</a>'
+                    '<a href="/w?n=Main.Zmat?action=edit">edit</a>') if printed else "<p>sidebar</p>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+    srv = HTTPServer(("127.0.0.1", 0), Wiki)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        src = SourceConfig(name="w", type="url", path=tmp_path / "cache", urls=[f"{base}/w?n=Main.Manual?action=print"],
+                           crawl=True, allow_prefix=[f"{base}/w?n=Main."], deny=["action=edit"], delay=0,
+                           rewrite=[[r"(\?n=Main\.[^?&#]+)$", r"\1?action=print"]])
+        fetch_urls(src)
+    finally:
+        srv.shutdown()
+    assert sorted(hits) == ["/w?n=Main.Basis?action=print", "/w?n=Main.Manual?action=print", "/w?n=Main.Zmat?action=print"]
+
+
 def test_crawl_max_depth(tmp_path):
     site = tmp_path / "site"
     site.mkdir()

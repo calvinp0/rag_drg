@@ -12,6 +12,7 @@ changed files are re-processed.
 | `gaussian/book/` | Gaussian books (theory + worked examples), tagged for both 09 and 16 |
 | `qchem/6.1/` | Q-Chem 6.1 manual (PDF or HTML) |
 | `molpro/2024/`, `molpro/2026/` | Molpro manuals (PDF or HTML) |
+| `terachem/1.9/` | TeraChem 1.9 user guide (PDF; put it there yourself) |
 | `hpc/<cluster>/` | Cluster user guides (HTML, PDF, Markdown) |
 
 Any folder can mix PDFs, `.html` pages and Markdown. Sub-folders are fine.
@@ -32,6 +33,7 @@ fetches everything the vendors publish openly into the folders here (or `sources
 | `gaussian09-manual` | Gaussian 09 User's Reference pages (`g09ur/`) | download from gaussian.com |
 | `gaussian-keywords` | Gaussian 16 keyword pages | crawl of gaussian.com (several minutes; the site is slow) |
 | `molpro2026-manual` | Molpro online manual as one PDF (about 18 MB) | crawled and printed with Chrome/Chromium (about 2 minutes) |
+| `cfour-manual` | CFOUR online manual (v2.1), page by page | crawl of the wiki's print view at cfour.uni-mainz.de (several minutes) |
 
 Each person fetches their own copy from the vendor; the files stay git-ignored and are never
 committed. Whatever is already there is kept: delete a file, or run
