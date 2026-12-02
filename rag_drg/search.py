@@ -50,6 +50,7 @@ STATUS_BOOST = {"verified": 1.1, "unreviewed": 0.9, "outdated": 0.5}
 SOFTWARE_NAMES = {
     "orca": "orca", "gaussian": "gaussian", "g16": "gaussian", "g09": "gaussian",
     "qchem": "qchem", "q-chem": "qchem", "psi4": "psi4", "pyscf": "pyscf", "molpro": "molpro",
+    "cfour": "cfour", "terachem": "terachem",
     "arc": "arc", "arkane": "arkane",
 }
 NAMED_SOFTWARE_BOOST = 1.3

@@ -266,6 +266,8 @@ def fetch_urls(src: SourceConfig) -> None:
             html = data.decode("utf-8", errors="replace")
             for href in _HREF.findall(html):
                 nxt = urldefrag(urljoin(url, unescape(href)))[0]
+                for pattern, repl in src.rewrite:
+                    nxt = re.sub(pattern, repl, nxt)
                 if nxt not in seen and _allowed(nxt, src):
                     seen.add(nxt)
                     queue.append((nxt, depth + 1))
