@@ -94,6 +94,7 @@ qchem -nt 16 job.in job.out
 
 * Success marker: `Thank you very much for using Q-Chem.  Have a nice day.`
 * Final SCF energy: `Total energy in the final basis set = ...`; optimisation converged:
-  `**  OPTIMIZATION CONVERGED  **`; TS jobs print the same marker.
+  `**  OPTIMIZATION CONVERGED  **`. A LIBOPT3 TS search (6.1) prints `**  TRANSITION STATE CONVERGED  **`
+  instead; the older optimizer (`pes_scan`, constrained jobs, Q-Chem 4.x TS) prints `OPTIMIZATION CONVERGED`.
 * ARC supports Q-Chem as an ESS (`ess_settings: {qchem: <server>}`); its adapter and submit
   template live in `arc/job/adapters/qchem.py` and `arc/settings/submit.py`.
