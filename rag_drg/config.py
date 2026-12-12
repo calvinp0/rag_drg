@@ -55,6 +55,9 @@ class SourceConfig:
     crawl: bool = False
     allow_prefix: list[str] = field(default_factory=list)
     deny: list[str] = field(default_factory=list)  # substrings; matching URLs are skipped
+    # [regex, replacement] pairs applied to every link the crawl finds, before allow/deny. Keeps a
+    # crawl in one view of a site whose pages link to both (a wiki's print view and its normal one).
+    rewrite: list[list[str]] = field(default_factory=list)
     max_pages: int = 200
     max_depth: int | None = None  # link hops from the start urls (None = unlimited within allow_prefix)
     delay: float = 0.5
@@ -226,6 +229,7 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
                 crawl=bool(s.get("crawl", False)),
                 allow_prefix=_as_list(s.get("allow_prefix")),
                 deny=_as_list(s.get("deny")),
+                rewrite=[[str(a), str(b)] for a, b in (s.get("rewrite") or [])],
                 max_pages=int(s.get("max_pages", 200)),
                 max_depth=None if s.get("max_depth") is None else int(s.get("max_depth")),
                 delay=float(s.get("delay", 0.5)),

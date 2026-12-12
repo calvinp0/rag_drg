@@ -275,6 +275,33 @@ sources:
     download:
       - {build: dokuwiki-pdf, start: "https://www.molpro.net/manual/doku.php?id=table_of_contents", creates: molpro_manual_web.pdf}
 
+  # TeraChem 1.9: the user guide PDF goes in sources/terachem/1.9/ (put it there yourself).
+  - name: terachem19-manual
+    type: local
+    path: sources/terachem/1.9
+    domain: ess
+    software: terachem
+    version: "1.9"
+
+  # CFOUR online manual (a PmWiki site; no PDF is published). Crawled from the manual's contents
+  # page in the wiki's print view (`?action=print`), whose pages carry no sidebar. The wiki is
+  # unversioned; v2.1 is the public release it documents.
+  - name: cfour-manual
+    type: url
+    urls: ["https://cfour.uni-mainz.de/cfour/index.php?n=Main.Manual?action=print"]
+    crawl: true
+    allow_prefix: ["https://cfour.uni-mainz.de/cfour/index.php?n=Main."]
+    # Some pages link to the normal view, whose sidebar would be indexed with every page.
+    rewrite: [['(\?n=Main\.[^?&#]+)$', '\1?action=print']]
+    # action=edit: links to pages nobody has written yet. The rest is site pages, not the manual.
+    deny: ["action=edit", "action=diff", "action=upload", "Main.RecentChanges", "Main.Authors", "Main.Contact",
+           "Main.Impressum", "Main.Download", "Main.Links", "Main.Support", "Main.HomePage"]
+    max_pages: 1200
+    domain: ess
+    software: cfour
+    version: "2.1"
+    manual: true     # crawled only by `rag-drg fetch --manuals` (or --source), never by the nightly job
+
   # ---------------------------------------------------------------------- HPC
   # Cluster user guides you export as HTML/PDF/MD (sources/hpc/<cluster>/...).
   - name: hpc-guides

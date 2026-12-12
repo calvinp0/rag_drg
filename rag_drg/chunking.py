@@ -387,7 +387,8 @@ class _HTMLToText(HTMLParser):
     HEADINGS = {"h1": 1, "h2": 2, "h3": 3, "h4": 4}
     NAV_ATTR = re.compile(
         r"(^|[\s_-])(sidebar|sphinxsidebar|toctree-wrapper|bd-sidebar|wy-nav|navbar|nav|menu|breadcrumbs?|"
-        r"footer|header|related|prev-next|search|skip-link|headerlink|toc|localtoc|cookie|banner)($|[\s_-])",
+        r"footer|header|related|prev-next|search|skip-link|headerlink|toc|localtoc|cookie|banner|"
+        r"printhead|printfoot)($|[\s_-])",
         re.IGNORECASE,
     )
 
@@ -452,7 +453,7 @@ class _HTMLToText(HTMLParser):
         elif tag == "pre":
             self.pre = max(0, self.pre - 1)
             self.emit("\n```\n")
-        elif tag in self.BLOCK:
+        elif tag in self.BLOCK and tag not in self.VOID:   # `<br />` already emitted its newline on open
             self.emit("\n")
         if tag in self.VOID:
             return
@@ -475,6 +476,8 @@ class _HTMLToText(HTMLParser):
             self.canonical = m.group(1)
 
 
+# PmWiki puts the site first: "CFOUR | Main / Input File ZMAT". Keep the page name.
+_PMWIKI_TITLE = re.compile(r"^(\S+) \| \w+ / (.+)$")
 _TITLE_SUFFIX = re.compile(r"\s+[—–|·]\s+.*$|\s+-\s+(ORCA|Gaussian|Q-Chem|Molpro|Psi4|PySCF)\b.*$", re.IGNORECASE)
 
 
@@ -492,7 +495,8 @@ def parse_html(html: str) -> tuple[str, str, str | None]:
     text = re.sub(r"[ \t]+\n", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     text = text.replace("\u00b6", "")  # Sphinx permalink pilcrows
-    title = _TITLE_SUFFIX.sub("", re.sub(r"\s+", " ", p.title).strip())
+    title = re.sub(r"\s+", " ", p.title).strip()
+    title = _TITLE_SUFFIX.sub("", _PMWIKI_TITLE.sub(r"\1: \2", title))
     return title, text.strip(), p.canonical
 
 

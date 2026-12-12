@@ -327,8 +327,8 @@ The tool is only as good as what's in it. In order of value:
    run `rag-drg check-pdf` to see whether a PDF needs OCR first. Exported cluster
    docs in `sources/hpc/<cluster>/`. These are git-ignored, so they go on the shared server or
    each person's copy. `rag-drg fetch --manuals` fetches every
-   manual the vendors publish openly (ORCA 5 and 6, Q-Chem 6.1, Gaussian 09 and 16, the current
-   Molpro manual as one PDF, which needs Chrome/Chromium); see `sources/README.md`.
+   manual the vendors publish openly (ORCA 5 and 6, Q-Chem 6.1, Gaussian 09 and 16, CFOUR, the
+   current Molpro manual as one PDF, which needs Chrome/Chromium); see `sources/README.md`.
    Also fill the `unknown` cells in `knowledge/ess/levels_of_theory.yaml` as you check them.
 4. **Only group-wide knowledge belongs here.** Project-specific protocols and notes stay in each
    project's own repository (the compose tools accept a protocol file by path);

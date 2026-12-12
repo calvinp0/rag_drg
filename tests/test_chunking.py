@@ -92,6 +92,23 @@ def test_html_to_markdown_skips_nav_and_keeps_pre():
     assert "# Opt" in md and "Opt=(TS,CalcFC)" in md
 
 
+def test_pmwiki_print_page_keeps_page_title_and_drops_print_header_and_footer():
+    html = """<html><head><title>CFOUR | Main / Input File ZMAT</title></head><body>
+      <div id='printhead'><h3>From CFOUR</h3><h1 class='pagename'>Main: Input File ZMAT</h1></div>
+      <div id='printtext'><p>The ZMAT file consists of several sections.</p></div>
+      <div id='printfoot'><div class='from'>Retrieved from https://example.org/w?n=Main.InputFileZMAT</div></div>
+      </body></html>"""
+    title, md = html_to_markdown(html)
+    assert title == "CFOUR: Input File ZMAT"
+    assert md == "The ZMAT file consists of several sections."
+
+
+def test_html_pre_with_br_line_breaks_has_no_blank_lines():
+    """PmWiki writes code blocks as <pre>line<br />line</pre>; `<br />` is one line break, not two."""
+    _, md = html_to_markdown("<html><body><h1>ZMAT</h1><pre>O<br />H 1 R<br />H 1 R 2 A</pre></body></html>")
+    assert "O\nH 1 R\nH 1 R 2 A" in md
+
+
 def test_json_schema_sections():
     schema = {
         "title": "S", "required": ["a"],
