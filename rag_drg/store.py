@@ -239,9 +239,14 @@ class Store:
 
     def drop_source(self, source: str) -> int:
         n = self.conn.execute("DELETE FROM chunks WHERE source=?", (source,)).rowcount
+        # forget its file fingerprint too, or the next ingest would think it is still indexed
+        self.conn.execute("DELETE FROM meta WHERE key=?", (f"fingerprint:{source}",))
         self.conn.commit()
         self._vec_cache = None
         return n
+
+    def count_source(self, source: str) -> int:
+        return self.conn.execute("SELECT COUNT(*) FROM chunks WHERE source=?", (source,)).fetchone()[0]
 
     # ----------------------------------------------------------- embeddings
     def chunks_missing_embeddings(self) -> list[tuple[int, str]]:

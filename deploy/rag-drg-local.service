@@ -5,8 +5,8 @@
 #   cp deploy/rag-drg-local.service ~/.config/systemd/user/   # then fix the two paths below
 #   systemctl --user daemon-reload && systemctl --user enable --now rag-drg-local
 #   systemctl --user status rag-drg-local; curl http://127.0.0.1:8765/api/health
-# Restart after pulling code changes (systemctl --user restart rag-drg-local); after card or
-# lesson changes, re-running `rag-drg ingest` is enough.
+# Restart after pulling code changes (systemctl --user restart rag-drg-local). New and changed
+# cards, lessons and manuals are indexed by the server itself within 5 minutes.
 # To keep it running while you are logged out: loginctl enable-linger "$USER"
 [Unit]
 Description=rag-drg knowledge base, shared by local agents (MCP over HTTP, loopback)

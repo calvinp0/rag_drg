@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 import fnmatch
 import hashlib
 import json
 import logging
+import os
 import re
 import subprocess
 import urllib.request
@@ -501,15 +503,104 @@ def embed_missing(cfg: Config, store: Store, progress: Callable[[str], None] = p
     return len(todo)
 
 
+def _code_signature() -> str:
+    """Changes whenever the code that turns files into chunks does, so an edited chunker
+    re-reads everything."""
+    files = [Path(__file__).resolve(), Path(__file__).resolve().with_name("chunking.py")]
+    return "|".join(f"{p.name}:{p.stat().st_size}:{p.stat().st_mtime_ns}" for p in files)
+
+
+def source_fingerprint(cfg: Config, src: SourceConfig) -> str:
+    """A cheap signature of everything a source's chunks are made from: every file under its
+    folder (name, size, modification time; nothing is opened), its settings, and the code.
+    `ingest` skips a source whose fingerprint has not changed, so a run with nothing new takes
+    seconds instead of re-reading every PDF."""
+    h = hashlib.sha1()
+    h.update(json.dumps(dataclasses.asdict(src), sort_keys=True, default=str).encode())
+    h.update(f"{cfg.chunk_size}|{cfg.chunk_overlap}|{cfg.lessons_dir}|{_code_signature()}".encode())
+    root = src.path
+    if root is not None and root.is_file():
+        st = root.stat()
+        h.update(f"{root.name}:{st.st_size}:{st.st_mtime_ns}".encode())
+    elif root is not None and root.is_dir():
+        for folder, dirs, files in os.walk(root):
+            dirs[:] = sorted(d for d in dirs if d != ".git")
+            for name in sorted(files):
+                try:
+                    st = os.stat(os.path.join(folder, name))
+                except OSError:
+                    continue
+                h.update(f"{os.path.relpath(folder, root)}/{name}:{st.st_size}:{st.st_mtime_ns}\n".encode())
+    return h.hexdigest()
+
+
+AUTO_SOURCES_KEY = "auto_sources"
+
+
+def _fingerprint_key(source: str) -> str:
+    return f"fingerprint:{source}"
+
+
+class _IngestLock:
+    """One ingest at a time per index (a lock file next to it). Several MCP servers on one
+    machine (one per agent session) would otherwise all re-index the same new file at once."""
+
+    def __init__(self, cfg: Config, wait: bool):
+        self.path, self.wait, self.fh = cfg.index_path.parent / ".ingest.lock", wait, None
+
+    def acquire(self) -> bool:
+        try:
+            import fcntl
+        except ImportError:  # not POSIX: no lock, SQLite's own locking still applies
+            return True
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.fh = open(self.path, "w")
+        try:
+            fcntl.flock(self.fh, fcntl.LOCK_EX | (0 if self.wait else fcntl.LOCK_NB))
+        except OSError:
+            self.fh.close()
+            self.fh = None
+            return False
+        return True
+
+    def release(self) -> None:
+        if self.fh is not None:
+            self.fh.close()  # closing the file drops the lock
+            self.fh = None
+
+
 def ingest(
     cfg: Config,
     only: list[str] | None = None,
     fetch: bool = False,
     embed: bool = True,
     progress: Callable[[str], None] = print,
-) -> dict:
+    force: bool = False,
+    wait: bool = True,
+) -> dict | None:
+    """Bring the index in line with the sources. A source whose files have not changed since
+    the last run is skipped (`force=True` re-reads everything). With `wait=False`, returns None
+    instead of waiting when another ingest of this index is running."""
+    lock = _IngestLock(cfg, wait)
+    if not lock.acquire():
+        return None
     store = Store(cfg.index_path)
     report: dict = {}
+
+    def sync(src: SourceConfig) -> None:
+        fingerprint = source_fingerprint(cfg, src)
+        if not force and store.get_meta(_fingerprint_key(src.name)) == fingerprint:
+            n = store.count_source(src.name)
+            report[src.name] = {"added": 0, "updated": 0, "unchanged": n, "removed": 0}
+            progress(f"[{src.name}] no file changes, {n} chunks kept")
+            return
+        chunks = chunks_for_source(cfg, src)
+        res = store.sync_source(src.name, chunks)
+        # the fingerprint from before the files were read: a file that changed meanwhile is redone next time
+        store.set_meta(_fingerprint_key(src.name), fingerprint)
+        report[src.name] = res
+        progress(f"[{src.name}] {len(chunks)} chunks: {res}")
+
     try:
         for src in cfg.sources:
             if only and src.name not in only:
@@ -527,24 +618,35 @@ def ingest(
                     " (run `rag-drg fetch --manuals`)" if src.manual else " (run `rag-drg fetch`)")
                 progress(f"[{src.name}] skipped: {src.path} does not exist{hint}")
                 continue
-            chunks = chunks_for_source(cfg, src)
-            res = store.sync_source(src.name, chunks)
-            report[src.name] = res
-            progress(f"[{src.name}] {len(chunks)} chunks: {res}")
+            sync(src)
         # Lessons learned are always indexed, as their own source.
         from .lessons import LESSONS_SOURCE, lessons_source
 
         if cfg.lessons_dir.exists() and (not only or LESSONS_SOURCE in only):
-            chunks = chunks_for_source(cfg, lessons_source(cfg))
-            report[LESSONS_SOURCE] = store.sync_source(LESSONS_SOURCE, chunks)
-            progress(f"[{LESSONS_SOURCE}] {len(chunks)} chunks: {report[LESSONS_SOURCE]}")
+            sync(lessons_source(cfg))
+        if not only:
+            # A discovered folder that was deleted is no longer a source: take its chunks out too.
+            now = sorted(s.name for s in cfg.sources if s.auto)
+            before = json.loads(store.get_meta(AUTO_SOURCES_KEY) or "[]")
+            for name in sorted(set(before) - {s.name for s in cfg.sources}):
+                report[name] = {"added": 0, "updated": 0, "unchanged": 0, "removed": store.drop_source(name)}
+                progress(f"[{name}] folder is gone: {report[name]['removed']} chunks removed")
+            if now != before:
+                store.set_meta(AUTO_SOURCES_KEY, json.dumps(now))
         if embed:
             n = embed_missing(cfg, store, progress)
             if n:
                 report["embedded"] = n
     finally:
         store.close()
+        lock.release()
     return report
+
+
+def changed_sources(report: dict | None) -> list[str]:
+    """Names of the sources an ingest report says gained, lost or changed chunks."""
+    return [name for name, res in (report or {}).items()
+            if isinstance(res, dict) and (res.get("added") or res.get("updated") or res.get("removed"))]
 
 
 def _is_within(child: Path, parent: Path) -> bool:

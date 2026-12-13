@@ -3,6 +3,7 @@
 - Python package in `rag_drg/`; config in `rag_drg.yaml`; curated content in `knowledge/`.
 - Setup: `python -m venv .venv && .venv/bin/pip install -e '.[mcp,pdf,dev]'` (or uv / a conda env: README "Install").
   Run the CLI through `bin/rag-drg`, which finds the install (`.venv`, `$RAG_DRG_BIN`, conda env, PATH).
+  `./install.sh` does the install and runs `rag-drg setup` (index + agent registration).
 - Before committing: `bin/rag-drg lint` and `python -m pytest -q` with that environment's Python (e.g. `.venv/bin/python`).
 - Knowledge cards must have front matter (`title`, `domain`, `doc_type`, `status`, and
   `software` for ESS cards). Only write facts you can back with the manual or a calculation;

@@ -1,8 +1,15 @@
 # Local documentation sources
 
 Licensed manuals, saved web pages, books and exported cluster guides go here. Everything
-except `_meta.yaml` files is git-ignored. Run `rag-drg ingest` afterwards; only new or
-changed files are re-processed.
+except `_meta.yaml` files is git-ignored. A running server indexes new and changed files by
+itself within 5 minutes; `rag-drg ingest` does it at once. Sources whose files did not change
+are not read again.
+
+**A new program or version needs only a folder:** `sources/<program>/<version>/` (for example
+`sources/terachem/1.9/`) is indexed with those two names as its `software` and `version`,
+without an entry in `rag_drg.yaml`. Delete the folder and its entries leave the index. Add an
+entry in `rag_drg.yaml` only when the folder needs other settings (a download, a different
+`doc_type`, several versions).
 
 | Folder | Content |
 |---|---|
