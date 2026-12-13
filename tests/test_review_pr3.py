@@ -73,5 +73,6 @@ def test_serve_forces_server_mode(monkeypatch):
     monkeypatch.setattr(mcp_server, "build_server", lambda *a, **k: object())
     monkeypatch.setattr(http_app, "attach_user", lambda *a, **k: None)
     monkeypatch.setattr(http_app, "run_http", lambda *a, **k: None)
-    mcp_server.serve(load_config(None), transport="http", host="127.0.0.1", port=0, auth="none")
+    mcp_server.serve(load_config(None), transport="http", host="127.0.0.1", port=0, auth="none",
+                     auto_ingest=False)  # this is the repo's own config: leave its index alone
     assert os.environ["RAG_DRG_SERVER_MODE"] == "1"

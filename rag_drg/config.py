@@ -10,6 +10,7 @@ config works for everyone who clones the repo.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,9 @@ class SourceConfig:
     # `rag-drg fetch --manuals` or `--source NAME`, never by a plain `fetch` or `ingest --fetch`
     # (the nightly job must not crawl vendor sites). Indexed like any source once it is there.
     manual: bool = False
+    # Not declared in the config: found as sources/<program>/<version>/ (see discovered_sources).
+    # When the folder goes away, so do its chunks.
+    auto: bool = False
 
 
 @dataclass
@@ -85,6 +89,8 @@ class Config:
     # The whole merged YAML, so feature plugins can read their own top-level sections
     # (e.g. cfg.extra.get("zotero")) without changes to this file.
     extra: dict = field(default_factory=dict)
+    # The file this was loaded from, so a long-running server can load it again.
+    path: Path | None = None
 
     def source(self, name: str) -> SourceConfig:
         for s in self.sources:
@@ -134,6 +140,35 @@ SITE_SOURCE = "site"
 
 def site_dir(root: str | os.PathLike) -> Path:
     return Path(root) / SITE_DIR
+
+
+def discovered_sources(base: Path, taken: list[Path], names: set[str]) -> list[dict]:
+    """Manual folders nobody declared: every `<base>/<program>/<version>/` that holds something
+    and is not inside (or around) a declared local source becomes a source of its own, tagged
+    with the program and version from the folder names. So adding a manual is: make the folder,
+    put the PDF in. Declare the folder in rag_drg.yaml only when it needs other settings."""
+    found: list[dict] = []
+    if not base.is_dir():
+        return found
+    taken = [t.resolve() for t in taken]
+
+    def visible_dirs(folder: Path) -> list[Path]:
+        return sorted(d for d in folder.iterdir() if d.is_dir() and not d.name.startswith((".", "_")))
+
+    for program in visible_dirs(base):
+        for version in visible_dirs(program):
+            here = version.resolve()
+            if any(here == t or t in here.parents or here in t.parents for t in taken):
+                continue
+            if not any(version.iterdir()):
+                continue
+            name = f"{program.name.lower()}{re.sub(r'[^0-9a-z]', '', version.name.lower())}-manual"
+            if name in names:
+                name = f"{program.name.lower()}-{version.name.lower()}-auto"
+            names.add(name)
+            found.append({"name": name, "type": "local", "path": str(version), "domain": "ess", "auto": True,
+                          "software": program.name.lower(), "version": version.name})
+    return found
 
 
 def _is_override(p: Path) -> bool:
@@ -200,6 +235,15 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
                          "doc_type": curated.get("doc_type", "card"),
                          "doc_type_rules": curated.get("doc_type_rules")})
 
+    # `auto_sources: sources` (the default): undeclared sources/<program>/<version>/ folders
+    # are indexed too. `auto_sources: false` turns that off.
+    auto = raw.get("auto_sources", "sources")
+    if auto:
+        declared += discovered_sources(
+            resolve(str(auto), "sources"),
+            [resolve(s.get("path"), s["name"]) for s in declared if s.get("type", "local") == "local"],
+            {s["name"] for s in declared})
+
     sources: list[SourceConfig] = []
     for s in declared:
         stype = s.get("type", "local")
@@ -235,6 +279,7 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
                 delay=float(s.get("delay", 0.5)),
                 download=_as_list(s.get("download")),
                 manual=bool(s.get("manual", False)),
+                auto=bool(s.get("auto", False)),
             )
         )
 
@@ -248,4 +293,5 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         chunk_size=int(raw.get("chunk_size", 1500)),
         chunk_overlap=int(raw.get("chunk_overlap", 200)),
         extra=raw,
+        path=cfg_path,
     )

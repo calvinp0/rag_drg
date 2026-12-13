@@ -16,8 +16,9 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import time
 
-from .config import Config
+from .config import Config, load_config
 from .ingest import embed_missing
 from .levels import lookup
 from .plugins import ServerContext, plugin_modules
@@ -103,6 +104,61 @@ def backfill_embeddings(cfg: Config, searcher: Searcher, readonly: bool = False)
         return 0
     finally:
         store.close()
+
+
+AUTO_INGEST_INTERVAL = 300.0
+
+
+def auto_ingest_interval(cfg: Config, enabled: bool | None = None) -> float | None:
+    """Seconds between the server's own checks for new or changed files, or None when it must
+    not index: `--no-auto-ingest`, `RAG_DRG_AUTO_INGEST=0`, or `auto_ingest: false` in the
+    config. `auto_ingest: {interval: 60}` changes the pace."""
+    setting = cfg.extra.get("auto_ingest", True)
+    env = os.environ.get("RAG_DRG_AUTO_INGEST", "").strip().lower()
+    if enabled is False or env in ("0", "false", "no", "off") or setting is False:
+        return None
+    interval = setting.get("interval", AUTO_INGEST_INTERVAL) if isinstance(setting, dict) else AUTO_INGEST_INTERVAL
+    return max(1.0, float(interval))
+
+
+def auto_ingest_once(cfg: Config, searcher: Searcher | None = None) -> list[str]:
+    """Index whatever changed on disk since the last ingest: a PDF dropped into sources/, an
+    edited card. Nothing is downloaded. Sources without file changes cost one directory listing.
+    Returns the names of the sources that changed; [] also when another process is ingesting."""
+    from .ingest import changed_sources, ingest
+
+    if cfg.path is not None:
+        cfg = load_config(cfg.path)  # again each time: a new sources/<program>/<version>/ folder is a new source
+    lines: list[str] = []
+    report = ingest(cfg, embed=False, progress=lines.append, wait=False)
+    changed = changed_sources(report)
+    if not changed:
+        return []
+    for line in lines:
+        if any(line.startswith(f"[{name}]") for name in changed):
+            log.info("auto-ingest: %s", line)
+    if searcher is not None and searcher.wait_for_embedder():  # reuse the server's loaded model
+        store = Store(cfg.index_path)
+        try:
+            embed_missing(cfg, store, progress=log.info, embedder=searcher.embedder)
+        finally:
+            store.close()
+    return changed
+
+
+def start_auto_ingest(cfg: Config, searcher: Searcher | None, interval: float) -> threading.Thread:
+    """Check for changed files now and then every `interval` seconds, in the background."""
+    def loop():
+        while True:
+            try:
+                auto_ingest_once(cfg, searcher)
+            except Exception as e:  # noqa: BLE001 - searching the existing index must carry on
+                log.warning("auto-ingest failed: %s (run `rag-drg ingest` to see why)", e)
+            time.sleep(interval)
+
+    thread = threading.Thread(target=loop, name="rag-drg-auto-ingest", daemon=True)
+    thread.start()
+    return thread
 
 
 def _server_class():
@@ -380,11 +436,16 @@ def serve(
     ssl_keyfile: str | None = None,
     profile: str | None = None,
     stateful: bool = False,
+    auto_ingest: bool | None = None,
 ):
     """Run the server. stdio: plain MCP. http/sse: MCP + REST API (/api) on one uvicorn server,
     behind bearer-token auth unless `auth="none"` (see docs/auth.md)."""
+    interval = None if readonly else auto_ingest_interval(cfg, auto_ingest)
     if transport not in ("http", "streamable-http", "sse"):
-        build_server(cfg, readonly=readonly, host=host, port=port, profile=profile).run()
+        mcp = build_server(cfg, readonly=readonly, host=host, port=port, profile=profile)
+        if interval:
+            start_auto_ingest(cfg, getattr(getattr(mcp, '_rag_drg_ctx', None), 'searcher', None), interval)
+        mcp.run()
         return
 
     from .auth import TokenStore, is_loopback, tokens_path
@@ -416,5 +477,7 @@ def serve(
     os.environ["RAG_DRG_SERVER_MODE"] = "1"
     mcp = build_server(cfg, readonly=readonly, host=host, port=port, profile=profile)
     attach_user(mcp)  # events (and lessons) carry the token owner's name
+    if interval:
+        start_auto_ingest(cfg, getattr(getattr(mcp, '_rag_drg_ctx', None), 'searcher', None), interval)
     run_http(mcp, "sse" if transport == "sse" else "http", host, port, hosts, token_store,
              ssl_certfile=ssl_certfile, ssl_keyfile=ssl_keyfile, stateless=not stateful)

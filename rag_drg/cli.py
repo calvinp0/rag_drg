@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fetch", action="store_true", help="fetch remote sources first")
     p.add_argument("--no-embed", action="store_true", help="skip computing embeddings")
     p.add_argument("--drop", action="append", default=[], help="remove a source from the index")
+    p.add_argument("--force", action="store_true",
+                   help="re-read every file, also in sources whose files have not changed")
 
     p = sub.add_parser("search", help="query the index")
     p.add_argument("query", nargs="+")
@@ -69,6 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--stateful", action="store_true",
                    help="http: use MCP session IDs (default: stateless, so a restarted server does not "
                         "leave connected agents with an expired session)")
+    p.add_argument("--no-auto-ingest", action="store_true",
+                   help="don't index new or changed files while serving (default: check at start and "
+                        "every 5 minutes; also $RAG_DRG_AUTO_INGEST=0 or `auto_ingest: false` in the config)")
     p.add_argument("--profile", choices=["full", "minimal"],
                    help="full: every tool (default; right for Claude Code, which defers tool schemas); "
                         "minimal: search_knowledge + find_tool + run_tool, for small-context/local models "
@@ -149,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
             for name in args.drop:
                 log(f"[{name}] dropped {st.drop_source(name)} chunks")
             st.close()
-        report = ingest(cfg, only=args.source, fetch=args.fetch, embed=not args.no_embed, progress=log)
+        report = ingest(cfg, only=args.source, fetch=args.fetch, embed=not args.no_embed, progress=log, force=args.force)
         log(json.dumps(report, indent=2))
         return 0
 
@@ -174,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         serve(cfg, transport=args.transport, host=args.host, port=args.port, readonly=args.readonly,
               auth=args.auth, allowed_hosts=args.allowed_hosts, allow_unauthenticated=args.allow_unauthenticated,
               ssl_certfile=args.ssl_certfile, ssl_keyfile=args.ssl_keyfile, profile=args.profile,
-              stateful=args.stateful)
+              stateful=args.stateful, auto_ingest=False if args.no_auto_ingest else None)
         return 0
 
     if args.cmd == "lesson":

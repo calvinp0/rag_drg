@@ -44,7 +44,7 @@ so a mistake only has to be fixed once.
 | Who | Setup | Why |
 |---|---|---|
 | Group members (most people) | **Shared server**: register a URL + personal token, install nothing | Everyone sees new lessons at once; one index, one set of licensed manuals |
-| Maintainer, or offline use | **Local tool install** with `uv tool` (or `pipx`) | Isolated install with one fixed `rag-drg` command, whatever conda env is active |
+| Maintainer, or offline use | **Local install**: `./install.sh` | One command: install, index, and connect Claude Code / Codex |
 | Developing rag-drg itself | Repo `.venv` or a conda env, plus `bin/rag-drg` | Tests, lint, `.mcp.json` inside this repo |
 
 These are the usual patterns for MCP servers: remote servers for teams, and `uv tool` / `pipx` /
@@ -69,10 +69,45 @@ terminal need only one standard-library file, [`integrations/rag-drg-remote`](in
 
 ### Install locally (maintainer / offline)
 
+**One command:**
+
+```bash
+git clone <this repo> ~/code/rag_drg && cd ~/code/rag_drg && ./install.sh
+```
+`install.sh` makes `.venv/` in the checkout (with [uv](https://docs.astral.sh/uv/) when you have
+it, else `python3 -m venv`), installs rag-drg there and runs `rag-drg setup`, which:
+
+1. clones the public sources (ARC, Psi4, PySCF docs; about 200 MB) and builds the index;
+2. registers the MCP server with Claude Code and Codex when their commands are on PATH, and
+   copies the skill, the `/lesson` command and (Codex) the `AGENTS.md` instructions.
+
+Add `--manuals` to also download the manuals vendors publish (ORCA, Q-Chem, Gaussian keywords,
+Molpro, CFOUR; several hundred MB and some slow sites), `--no-agents` to build the index only,
+`--dry-run` to see what would be registered and copied. It skips whatever is already done, so run
+it again after a `git pull` or after installing another agent. `bin/rag-drg` is the command to
+use from a terminal (`bin/rag-drg search ...`).
+
+**Adding documents needs no command.** A running server (also the one each agent session
+starts) checks for new and changed files when it starts and every 5 minutes, and indexes them:
+
+* a manual: put the PDF or saved HTML pages in `sources/<program>/<version>/`, e.g.
+  `sources/terachem/1.9/userguide.pdf`. The folder names become the `software` and `version`
+  tags; no entry in `rag_drg.yaml` is needed (add one only for other settings).
+* a card or lesson: add or edit the Markdown file under `knowledge/`.
+
+Only sources whose files changed are read again, so the check costs a directory listing.
+`rag-drg ingest` does the same by hand (`--force` re-reads everything). Switch the automatic
+check off with `rag-drg serve --no-auto-ingest`, `RAG_DRG_AUTO_INGEST=0` or `auto_ingest: false`
+in `rag_drg.yaml`; `auto_ingest: {interval: 60}` changes the pace. The list of manuals in the
+server's instructions to agents is written when the server starts, so restart it (or start a new
+agent session) after adding a new program or version.
+
+The rest of this section is the same install by hand, and the alternatives.
+
 rag-drg is a normal Python package (Python >= 3.10). Extras: `mcp` (MCP server), `pdf` (PDF
 manuals), `chem` (basis-set checks, SMILES via RDKit), `st` (local embeddings), `dev` (tests).
 
-**Recommended: `uv tool`.** This works on a machine with conda, and doesn't care which env is active.
+**`uv tool`.** This works on a machine with conda, and doesn't care which env is active.
 
 ```bash
 git clone <this repo> ~/code/rag_drg
@@ -162,7 +197,8 @@ Keeping it up to date:
 
 ### Connect a local install
 
-Register the absolute path of the command, because MCP clients start the server themselves and
+`rag-drg setup` (run by `install.sh`) does this for Claude Code and Codex. By hand, or for
+another client: register the absolute path of the command, because MCP clients start the server themselves and
 don't activate environments:
 
 ```bash
