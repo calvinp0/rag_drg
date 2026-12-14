@@ -30,7 +30,8 @@ log = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
 Research-group knowledge base: electronic structure software (ORCA, Gaussian, Q-Chem, Psi4,
-Molpro, PySCF), the ARC codebase (input/output schema, settings, capabilities), HPC cluster
+Molpro, PySCF), the ARC codebase (input/output schema, settings, capabilities), kinetic modelling
+(RMG, Arkane, Cantera, Chemkin mechanism files), HPC cluster
 usage (submit scripts, queues, quotas) and project literature.
 {coverage}
 Use it BEFORE you:
@@ -40,7 +41,7 @@ Use it BEFORE you:
 - write a submit script or run scheduler/quota commands on a cluster,
 - make claims about what a program/method can or cannot do.
 
-Pass `software` (orca, gaussian, qchem, psi4, molpro, pyscf, arc, arkane) and `version` when you know them.
+Pass `software` (orca, gaussian, qchem, psi4, molpro, pyscf, arc, arkane, rmg, cantera, chemkin) and `version` when you know them.
 Use `doc_type="reference"` for keywords/syntax and `doc_type="theory"` for method background.
 Use `lookup_level_of_theory` before translating a method/functional between codes.
 Results tagged `lesson` or `gotcha` are corrections the group has already made - follow them.
@@ -228,7 +229,7 @@ def build_server(cfg: Config, readonly: bool = False, host: str = "127.0.0.1", p
                 or a scheduler such as slurm / pbs.
             version: Restrict to a version, e.g. "6" (ORCA 6.x), "16" or "09" (Gaussian), "6.1" (Q-Chem), "2024".
                 Chunks without a version always match.
-            domain: ess | arc | hpc | project | literature | lessons
+            domain: ess | arc | kinetics | hpc | project | literature | lessons
             doc_type: lesson | gotcha | card | template | schema | reference (keywords/usage) |
                 theory (method background from manuals) | code | paper
             k: Number of results (default 6, max 20).
@@ -363,7 +364,7 @@ def build_server(cfg: Config, readonly: bool = False, host: str = "127.0.0.1", p
                 title: One line, e.g. "ORCA 6: use %maxcore per core in MB, not total".
                 mistake: What was done/assumed wrongly (include the wrong snippet).
                 correction: The correct approach (include the right snippet).
-                domain: ess | arc | hpc | project | literature (ess requires `software`)
+                domain: ess | arc | kinetics | hpc | project | literature (ess requires `software`)
                 software: orca | gaussian | psi4 | molpro | pyscf | arc | slurm | pbs | ...
                 version: Version it applies to, if specific (e.g. "6", "16", "2024").
                 evidence: Manual section, URL, error message or who confirmed it.

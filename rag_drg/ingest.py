@@ -91,6 +91,8 @@ def fetch_source(src: SourceConfig, cfg: Config | None = None) -> None:
         return
     if src.type == "url":
         fetch_urls(src)
+        # fetched here now: a newer snapshot must not replace it (see rag_drg/snapshots.py)
+        (src.path / ".snapshot").unlink(missing_ok=True)
         return
     raise ValueError(f"Unknown source type '{src.type}'")
 
@@ -423,8 +425,10 @@ def chunks_for_source(cfg: Config, src: SourceConfig) -> list[Chunk]:
                         c.title = str(side["title"]) + c.title[len(path.stem):]
 
         p_domain, p_software = _infer_from_path(rel) if src.type == "local" else (None, None)
-        domain = meta.get("domain") or src.domain or p_domain
-        software = meta.get("software") or src.software or (p_software if domain == "ess" else None)
+        by_rule = next((r for r in src.software_rules if _matches(rel, [r.get("glob", "")])), {})
+        domain = meta.get("domain") or by_rule.get("domain") or src.domain or p_domain
+        software = (meta.get("software") or by_rule.get("software") or src.software
+                    or (p_software if domain == "ess" else None))
         version = _versions(meta.get("version", src.version))
         rule_type = next(
             (r.get("doc_type") for r in src.doc_type_rules if _matches(rel, [r.get("glob", "")])), None
@@ -613,6 +617,10 @@ def ingest(
                     fetch_source(src, cfg)
                 except Exception as e:  # noqa: BLE001
                     progress(f"[{src.name}] fetch failed: {e}")
+            if src.type != "local":
+                from .snapshots import restore_snapshot
+
+                restore_snapshot(cfg, src, progress)   # a packed copy of a crawled manual, if there is one
             if src.path is None or not src.path.exists():
                 hint = "" if src.type == "local" else (
                     " (run `rag-drg fetch --manuals`)" if src.manual else " (run `rag-drg fetch`)")

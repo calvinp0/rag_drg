@@ -9,7 +9,7 @@ Record a lesson in the group's knowledge base (rag-drg) from this conversation. 
 2. Draft the lesson:
    - `title`: one line that states the rule itself;
    - `mistake`, and `correction` with the concrete keywords, paths or values;
-   - `domain` (ess, arc, hpc, project or literature), `software`, and `version` if it matters;
+   - `domain` (ess, arc, kinetics, hpc, project or literature), `software`, and `version` if it matters;
    - `evidence`: where it was confirmed, e.g. a job output, a manual section, or my statement;
    - `tags`.
 3. Write only what this conversation or a source established; mark anything unverified as "untested".

@@ -21,6 +21,13 @@ embeddings:
   # base_url: http://localhost:11434/v1
   # api_key_env: OPENAI_API_KEY
 
+# Undeclared sources/<program>/<version>/ folders are indexed as electronic-structure manuals
+# (domain `ess`) unless the program is listed here.
+program_domains:
+  rmg: kinetics
+  cantera: kinetics
+  chemkin: kinetics
+
 sources:
   # ------------------------------------------------------------------ curated
   # Hand-written, group-reviewed cards: gotchas, templates, capability matrices,
@@ -301,6 +308,94 @@ sources:
     software: cfour
     version: "2.1"
     manual: true     # crawled only by `rag-drg fetch --manuals` (or --source), never by the nightly job
+
+  # ----------------------------------------------------------------- kinetics
+  # Kinetic modelling: RMG, Arkane, Cantera and Chemkin-format mechanism files. These are the
+  # projects' published documentation sites, read page by page (`rag-drg fetch --manuals`).
+
+  # RMG-Py documentation (rmg.mit.edu links here): the RMG and Arkane user guides with their
+  # examples, the theory guide and the API reference. The Arkane pages are tagged `arkane` in the
+  # `arc` domain, next to the group's Arkane cards and lessons. Unversioned: the site follows `main`.
+  - name: rmg-docs
+    type: url
+    crawl: true
+    urls:
+      - https://reactionmechanismgenerator.github.io/RMG-Py/users/index.html
+      - https://reactionmechanismgenerator.github.io/RMG-Py/theory/index.html
+      - https://reactionmechanismgenerator.github.io/RMG-Py/reference/index.html
+    allow_prefix:
+      - https://reactionmechanismgenerator.github.io/RMG-Py/users/
+      - https://reactionmechanismgenerator.github.io/RMG-Py/theory/
+      - https://reactionmechanismgenerator.github.io/RMG-Py/reference/
+    deny: ["/_sources/", "/_modules/", "/_static/", "/_images/", "genindex", "search.html", "py-modindex"]
+    max_pages: 1500
+    delay: 0.2
+    doc_type_rules:
+      - {glob: "*_RMG_Py_theory_*", doc_type: theory}
+    software_rules:      # matched against the cached file name, which is the URL with `_` for punctuation
+      - {glob: "*_RMG_Py_users_arkane_*", software: arkane, domain: arc}
+      - {glob: "*_RMG_Py_reference_arkane_*", software: arkane, domain: arc}
+    domain: kinetics
+    software: rmg
+    manual: true
+
+  # Cantera documentation for one release: user guide, science reference, YAML input reference,
+  # Python API and the Python examples. Not the C++/Matlab/Fortran pages. Change the version in
+  # every URL, and `version`, when the group moves to a newer Cantera.
+  - name: cantera-docs
+    type: url
+    crawl: true
+    urls:
+      - https://cantera.org/3.2/userguide/index.html
+      - https://cantera.org/3.2/reference/index.html
+      - https://cantera.org/3.2/yaml/index.html
+      - https://cantera.org/3.2/python/index.html
+      - https://cantera.org/3.2/examples/python/index.html
+    allow_prefix:
+      - https://cantera.org/3.2/userguide/
+      - https://cantera.org/3.2/reference/
+      - https://cantera.org/3.2/yaml/
+      - https://cantera.org/3.2/python/
+      - https://cantera.org/3.2/examples/python/
+    deny: ["/_sources/", "/_modules/", "/_static/", "/_images/", "/_downloads/", "genindex", "search.html",
+           "/reference/releasenotes/"]
+    max_pages: 1500
+    delay: 0.2
+    doc_type_rules:
+      - {glob: "cantera_org_3_2_examples_*", doc_type: template}
+      - {glob: "cantera_org_3_2_reference_*", doc_type: theory}
+    domain: kinetics
+    software: cantera
+    version: "3.2"
+    manual: true
+
+  # Ansys Chemkin manuals, from the public pages of the Ansys help site: Input Manual (mechanism,
+  # thermo and transport file formats, keywords), Theory Manual, Getting Started and the API
+  # reference. `v261` in the URLs is release 2026 R1: change it everywhere, and `version`, for
+  # another release. Equations on these pages are images and are not indexed.
+  # A licensed PDF can go in sources/chemkin/<version>/ instead; `program_domains` above files
+  # that folder under `kinetics`.
+  - name: chemkin-manual
+    type: url
+    crawl: true
+    urls:
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_in/chemkin_in.html
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_th/chemkin_th.html
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_gs/chemkin_gs.html
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_api/chemkin_api.html
+    allow_prefix:
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_in/
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_th/
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_gs/
+      - https://ansyshelp.ansys.com/public/views/secured/corp/v261/en/chemkin_api/
+    max_pages: 2500
+    delay: 0.3
+    doc_type_rules:
+      - {glob: "*_en_chemkin_th_*", doc_type: theory}
+    domain: kinetics
+    software: chemkin
+    version: "2026R1"
+    manual: true
 
   # ---------------------------------------------------------------------- HPC
   # Cluster user guides you export as HTML/PDF/MD (sources/hpc/<cluster>/...).

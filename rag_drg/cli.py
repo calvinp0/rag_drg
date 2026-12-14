@@ -23,7 +23,7 @@ from .config import load_config
 def _add_filters(p: argparse.ArgumentParser):
     p.add_argument("--software", "-s", help="orca, gaussian, qchem, psi4, molpro, pyscf, arc, slurm, ...")
     p.add_argument("--version", "-v", help="e.g. 6, 16, 2024")
-    p.add_argument("--domain", "-d", help="ess, arc, hpc, project, literature, or lessons (recorded lessons only)")
+    p.add_argument("--domain", "-d", help="ess, arc, kinetics, hpc, project, literature, or lessons (recorded lessons only)")
     p.add_argument("--doc-type", help="lesson, gotcha, card, template, schema, reference, theory, code, paper")
 
 
@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--title")
     p.add_argument("--mistake")
     p.add_argument("--correction")
-    p.add_argument("--domain", help="ess, arc, hpc, project or literature")
+    p.add_argument("--domain", help="ess, arc, kinetics, hpc, project or literature")
     p.add_argument("--software")
     p.add_argument("--version")
     p.add_argument("--evidence")
@@ -133,6 +133,10 @@ def main(argv: list[str] | None = None) -> int:
                 if not (args.manuals or named):
                     log(f"[{src.name}] vendor manual, skipping (rag-drg fetch --manuals)")
                     continue
+                if not named:
+                    from .snapshots import restore_snapshot
+
+                    restore_snapshot(cfg, src, log)  # a packed copy, if the repository has one: no crawl
                 if not named and (src.path / URL_MAP).exists():  # --manuals keeps what is there
                     log(f"[{src.name}] already fetched, kept (rag-drg fetch --source {src.name} to refresh)")
                     continue
@@ -191,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
         # Fill missing fields interactively (a person at a terminal); scripts must pass them all.
         prompts = [("title", "Title (the rule, one line)"), ("mistake", "What was wrong"),
                    ("correction", "What is right (keywords, paths, values)"),
-                   ("domain", "Domain [ess/arc/hpc/project/literature]"),
+                   ("domain", "Domain [ess/arc/kinetics/hpc/project/literature]"),
                    ("software", "Software (optional, e.g. orca, gaussian, arc)"),
                    ("evidence", "Evidence (optional: job output, manual section, who confirmed)")]
         required = {"title", "mistake", "correction", "domain"}

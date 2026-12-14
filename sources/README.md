@@ -7,7 +7,9 @@ are not read again.
 
 **A new program or version needs only a folder:** `sources/<program>/<version>/` (for example
 `sources/terachem/1.9/`) is indexed with those two names as its `software` and `version`,
-without an entry in `rag_drg.yaml`. Delete the folder and its entries leave the index. Add an
+without an entry in `rag_drg.yaml`. Delete the folder and its entries leave the index. The
+folder is filed as an electronic-structure manual (domain `ess`) unless `program_domains` in
+`rag_drg.yaml` names another domain for the program, as it does for `chemkin`, `rmg` and `cantera`. Add an
 entry in `rag_drg.yaml` only when the folder needs other settings (a download, a different
 `doc_type`, several versions).
 
@@ -20,6 +22,7 @@ entry in `rag_drg.yaml` only when the folder needs other settings (a download, a
 | `qchem/6.1/` | Q-Chem 6.1 manual (PDF or HTML) |
 | `molpro/2024/`, `molpro/2026/` | Molpro manuals (PDF or HTML) |
 | `terachem/1.9/` | TeraChem 1.9 user guide (PDF; put it there yourself) |
+| `chemkin/<version>/` | Chemkin manuals as PDFs, if you have them (the public Ansys pages are crawled, see below). Filed under the `kinetics` domain |
 | `hpc/<cluster>/` | Cluster user guides (HTML, PDF, Markdown) |
 
 Any folder can mix PDFs, `.html` pages and Markdown. Sub-folders are fine.
@@ -41,8 +44,15 @@ fetches everything the vendors publish openly into the folders here (or `sources
 | `gaussian-keywords` | Gaussian 16 keyword pages | crawl of gaussian.com (several minutes; the site is slow) |
 | `molpro2026-manual` | Molpro online manual as one PDF (about 18 MB) | crawled and printed with Chrome/Chromium (about 2 minutes) |
 | `cfour-manual` | CFOUR online manual (v2.1), page by page | crawl of the wiki's print view at cfour.uni-mainz.de (several minutes) |
+| `rmg-docs` | RMG-Py documentation: RMG and Arkane user guides, theory, API reference (about 200 pages) | crawl of reactionmechanismgenerator.github.io/RMG-Py (about 2 minutes) |
+| `cantera-docs` | Cantera 3.2 documentation: user guide, science and YAML reference, Python API and examples (about 140 pages) | crawl of cantera.org/3.2 (about 3 minutes) |
+| `chemkin-manual` | Ansys Chemkin 2026 R1: Input, Theory, Getting Started and API manuals (about 800 pages) | crawl of the public pages of ansyshelp.ansys.com (about 10 minutes) |
 
-Each person fetches their own copy from the vendor; the files stay git-ignored and are never
+Crawls that somebody already did are not repeated: a packed copy in `snapshots/` (RMG, Cantera, Chemkin)
+or in `site/snapshots/` (your group's private repository: vendor manuals such as Gaussian and
+CFOUR) is unpacked by `rag-drg ingest` in seconds; see
+[snapshots/README.md](../snapshots/README.md). Without one,
+each person fetches their own copy from the vendor; the files stay git-ignored and are never
 committed. Whatever is already there is kept: delete a file, or run
 `rag-drg fetch --source <name>`, to refresh it. Nothing here runs during a plain `rag-drg fetch`
 or the nightly `ingest --fetch`.
