@@ -7,7 +7,7 @@ from pathlib import Path
 from .chunking import split_front_matter
 from .config import SITE_SOURCE, Config
 
-DOMAINS = {"ess", "arc", "hpc", "project", "literature"}
+DOMAINS = {"ess", "arc", "kinetics", "hpc", "project", "literature"}
 DOC_TYPES = {"card", "gotcha", "template", "schema", "lesson", "reference", "theory", "paper", "scaffold", "error"}
 STATUSES = {"draft", "unreviewed", "verified", "outdated"}
 LESSON_SECTIONS = ("## Mistake", "## Correct approach")

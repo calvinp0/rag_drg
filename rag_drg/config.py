@@ -49,6 +49,9 @@ class SourceConfig:
     doc_type: str = "reference"
     # Per-file overrides: [{"glob": "arc/schemas/*.json", "doc_type": "schema"}, ...]; first match wins.
     doc_type_rules: list[dict] = field(default_factory=list)
+    # One repository documenting two programs (RMG-Py: RMG and Arkane): the first rule whose glob
+    # matches a file sets its `software` and, optionally, `domain`: [{glob, software, domain}].
+    software_rules: list[dict] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
     enabled: bool = True
     base_url: str | None = None  # used to build citation links for files in the source
@@ -142,7 +145,8 @@ def site_dir(root: str | os.PathLike) -> Path:
     return Path(root) / SITE_DIR
 
 
-def discovered_sources(base: Path, taken: list[Path], names: set[str]) -> list[dict]:
+def discovered_sources(base: Path, taken: list[Path], names: set[str],
+                       domains: dict[str, str] | None = None) -> list[dict]:
     """Manual folders nobody declared: every `<base>/<program>/<version>/` that holds something
     and is not inside (or around) a declared local source becomes a source of its own, tagged
     with the program and version from the folder names. So adding a manual is: make the folder,
@@ -166,7 +170,8 @@ def discovered_sources(base: Path, taken: list[Path], names: set[str]) -> list[d
             if name in names:
                 name = f"{program.name.lower()}-{version.name.lower()}-auto"
             names.add(name)
-            found.append({"name": name, "type": "local", "path": str(version), "domain": "ess", "auto": True,
+            found.append({"name": name, "type": "local", "path": str(version), "auto": True,
+                          "domain": (domains or {}).get(program.name.lower(), "ess"),
                           "software": program.name.lower(), "version": version.name})
     return found
 
@@ -242,7 +247,9 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         declared += discovered_sources(
             resolve(str(auto), "sources"),
             [resolve(s.get("path"), s["name"]) for s in declared if s.get("type", "local") == "local"],
-            {s["name"] for s in declared})
+            {s["name"] for s in declared},
+            # programs that are not electronic-structure codes: `program_domains: {chemkin: kinetics}`
+            {str(k).lower(): str(v) for k, v in (raw.get("program_domains") or {}).items()})
 
     sources: list[SourceConfig] = []
     for s in declared:
@@ -267,6 +274,7 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
                 version=_version_str(s.get("version")),
                 doc_type=s.get("doc_type", "reference"),
                 doc_type_rules=_as_list(s.get("doc_type_rules")),
+                software_rules=_as_list(s.get("software_rules")),
                 tags=_as_list(s.get("tags")),
                 enabled=bool(s.get("enabled", True)),
                 base_url=s.get("base_url"),

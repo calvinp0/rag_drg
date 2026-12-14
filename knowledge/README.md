@@ -19,7 +19,7 @@ knowledge/
 ```markdown
 ---
 title: ORCA input essentials
-domain: ess            # ess | arc | hpc | project | literature
+domain: ess            # ess | arc | kinetics | hpc | project | literature
 software: orca         # orca | gaussian | psi4 | molpro | pyscf | arc | slurm | pbs | ...
 version: ["5", "6"]    # optional; omit when it applies to all versions
 doc_type: card         # card | gotcha | template | schema | lesson

@@ -113,6 +113,7 @@ def setup(cfg, fetch: bool = True, manuals: bool = False, agents: bool = True, d
     import os
 
     from ..ingest import download_manuals, fetch_source, ingest
+    from ..snapshots import restore_snapshot
 
     home = home or Path.home()
     codex_home = codex_home or Path(os.environ.get("CODEX_HOME") or home / ".codex")
@@ -124,6 +125,8 @@ def setup(cfg, fetch: bool = True, manuals: bool = False, agents: bool = True, d
                 try:
                     if src.download:
                         download_manuals(src, progress=out)
+                    if src.manual and src.type != "local":
+                        restore_snapshot(cfg, src, out)
                     if src.manual and src.type != "local" and not (src.path / "_urls.json").exists():
                         out(f"[{src.name}] crawling (this one is slow) ...")
                         fetch_source(src, cfg)
@@ -149,7 +152,7 @@ Adding documents later needs no command:
   * a manual: put the PDF (or saved HTML pages) in {sources}/<program>/<version>/
   * a card or a lesson: add the Markdown file under {cfg.root / 'knowledge'}/
   The server notices new and changed files by itself within a few minutes.
-Vendor manuals that are public (ORCA, Q-Chem, Gaussian keywords, Molpro, CFOUR):
+Manuals that are public (ORCA, Q-Chem, Gaussian keywords, Molpro, CFOUR, RMG, Cantera, Chemkin):
   rag-drg fetch --manuals      (or run setup with --manuals)""")
     return 0
 

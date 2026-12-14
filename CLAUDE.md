@@ -9,6 +9,9 @@
   `software` for ESS cards). Only write facts you can back with the manual or a calculation;
   new cards start as `status: draft`. Never mark a card `verified` yourself; that's for a human reviewer.
 - `index/`, `sources_cache/`, and PDFs under `sources/` and `papers/` are git-ignored; never commit them.
+  `snapshots/*.tar.gz` (packed crawls, `rag-drg snapshot`) are committed, but only for documentation whose
+  licence allows redistribution (licence text in `snapshots/LICENSES/`); vendor manuals go to `site/snapshots/`.
+  The Chemkin snapshot is a decision of the repository owner, noted in `snapshots/README.md`; don't add others like it.
 - This repository is public. Cluster details (hosts, IPs, node names, queue access lists, install
   paths) live in the private `site/` clone (docs/site.md, git-ignored); never copy them into tracked files.
 - The MCP server supports both MCP Python SDK 1.x (`FastMCP`) and 2.x (`MCPServer`); keep both paths working.

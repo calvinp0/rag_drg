@@ -28,7 +28,7 @@ TOOLS = [
                 "query": {"type": "string", "description": "Question or exact keywords, e.g. '%maxcore' or 'ORCA TS optimisation'."},
                 "software": {"type": "string", "description": f"Restrict to one program: {SOFTWARE}."},
                 "version": {"type": "string", "description": "Program version, e.g. '6' (ORCA), '16' (Gaussian), '6.1' (Q-Chem)."},
-                "domain": {"type": "string", "enum": ["ess", "arc", "hpc", "project", "literature", "lessons"]},
+                "domain": {"type": "string", "enum": ["ess", "arc", "kinetics", "hpc", "project", "literature", "lessons"]},
                 "doc_type": {"type": "string", "enum": ["lesson", "gotcha", "card", "template", "schema",
                                                         "reference", "theory", "code", "paper"],
                              "description": "reference = keywords/syntax, theory = method background."},

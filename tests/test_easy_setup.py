@@ -163,3 +163,66 @@ def test_setup_builds_the_index_registers_agents_once_and_copies_the_skill(proje
     assert log.read_text().count("mcp add") == 2
     assert (home / ".codex/AGENTS.md").read_text() == agents_md
     assert any("already has an MCP server" in line for line in said)
+
+
+def test_program_domains_file_a_discovered_folder_under_another_domain(project):
+    root = project.root
+    (root / "sources" / "chemkin" / "2024R1").mkdir(parents=True)
+    (root / "sources" / "chemkin" / "2024R1" / "input.md").write_text("# Input\n\nThe `REACTIONS` line sets the units.\n")
+    cfg_file = root / "rag_drg.yaml"
+    cfg_file.write_text("program_domains: {chemkin: kinetics}\n" + cfg_file.read_text())
+    cfg = load_config(cfg_file)
+    src = cfg.source("chemkin2024r1-manual")
+    assert (src.domain, src.software, src.version) == ("kinetics", "chemkin", "2024R1")
+    ingest(cfg, **QUIET)
+    assert Searcher(cfg).search("REACTIONS units", domain="kinetics", software="chemkin")
+
+
+def test_software_rules_tag_part_of_a_source_as_another_program(project):
+    """RMG-Py documents RMG and Arkane in one repository."""
+    docs = project.root / "manual"
+    (docs / "users" / "arkane").mkdir(parents=True)
+    (docs / "users" / "arkane" / "input.rst").write_text("Arkane input\n============\n\nUse ``hinderedRotor`` for torsions.\n")
+    src = project.source("manual")
+    src.domain, src.software = "kinetics", "rmg"
+    src.software_rules = [{"glob": "users/arkane/**", "software": "arkane", "domain": "arc"}]
+    ingest(project, **QUIET)
+    searcher = Searcher(project)
+    hit = searcher.search("hinderedRotor torsions", software="arkane", domain="arc")
+    assert hit and hit[0].chunk.path == "users/arkane/input.rst"
+    assert not searcher.search("hinderedRotor torsions", software="rmg")
+    assert searcher.search("d_convergence", software="rmg", domain="kinetics")   # the rest keeps the source's tags
+
+
+def test_a_snapshot_of_a_crawled_manual_is_unpacked_instead_of_crawling(project):
+    from rag_drg.config import SourceConfig
+    from rag_drg.snapshots import MARKER, restore_snapshot, write_snapshot
+
+    cache = project.cache_dir / "docs"
+    cache.mkdir(parents=True)
+    (cache / "page_1.html").write_text("<html><body><h1>PLOG</h1><p>PLOG gives pressure-dependent rates.</p></body></html>")
+    (cache / "_urls.json").write_text('{"page_1.html": "https://example.org/plog.html"}')
+    src = SourceConfig(name="docs", type="url", path=cache, urls=["https://example.org/"], software="chemkin",
+                       domain="kinetics", manual=True)
+    project.sources.append(src)
+
+    archive = write_snapshot(project, src, project.root / "snapshots")
+    first = archive.read_bytes()
+    assert write_snapshot(project, src, project.root / "snapshots").read_bytes() == first   # same pages, same file
+
+    assert not restore_snapshot(project, src, lambda *_: None)      # fetched here: left alone
+    import shutil
+    shutil.rmtree(cache)                                             # another machine: nothing fetched
+    report = ingest(project, **QUIET)
+    assert report["docs"]["added"] >= 1 and (cache / MARKER).is_file()
+    hit = Searcher(project).search("PLOG pressure-dependent", software="chemkin")
+    assert hit and hit[0].chunk.url == "https://example.org/plog.html"
+
+    (cache / "page_1.html").write_text("<html><body><h1>PLOG</h1><p>old page</p></body></html>")
+    assert not restore_snapshot(project, src, lambda *_: None)      # same snapshot: not unpacked again
+    (project.root / "snapshots" / "docs.tar.gz").unlink()
+    (cache / "page_1.html").write_text("<html><body><h1>TROE</h1><p>TROE falloff parameters.</p></body></html>")
+    write_snapshot(project, src, project.root / "site" / "snapshots")   # a newer one, in the private repo
+    (cache / "page_1.html").write_text("stale")
+    assert restore_snapshot(project, src, lambda *_: None)          # came from a snapshot: replaced
+    assert "TROE" in (cache / "page_1.html").read_text()
