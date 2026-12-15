@@ -152,7 +152,7 @@ Adding documents later needs no command:
   * a manual: put the PDF (or saved HTML pages) in {sources}/<program>/<version>/
   * a card or a lesson: add the Markdown file under {cfg.root / 'knowledge'}/
   The server notices new and changed files by itself within a few minutes.
-Manuals that are public (ORCA, Q-Chem, Gaussian keywords, Molpro, CFOUR, RMG, Cantera, Chemkin):
+Manuals that are public (ORCA, Q-Chem, Gaussian keywords, Molpro, CFOUR, RMG, Cantera, Chemkin, MESS):
   rag-drg fetch --manuals      (or run setup with --manuals)""")
     return 0
 

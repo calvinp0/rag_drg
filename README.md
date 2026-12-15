@@ -33,7 +33,7 @@ so a mistake only has to be fixed once.
 | ESS | PySCF `examples/` (idiomatic usage for every module) | PySCF GitHub (auto-fetched) |
 | ESS | ORCA / Gaussian / Q-Chem / Molpro manuals as PDFs **or many HTML pages** (saved, wget-mirrored or crawled), split by bookmarks/headings and labelled `reference` (keywords/usage) or `theory`; books via `_meta.yaml` (e.g. one Gaussian book tagged for 09 and 16) | `sources/<code>/<version>/` (licensed, git-ignored), or built-in crawls |
 | ARC | Input reference, examples, settings, source code, and the **`output.yml` JSON schema** (one chunk per field) | ARC GitHub (auto-fetched) + `knowledge/arc/` |
-| Kinetics | RMG and Arkane user guides, theory and API reference; Cantera 3.2 user guide, YAML input reference, science reference, Python API and examples; Ansys Chemkin 2026 R1 Input, Theory, Getting Started and API manuals | the projects' documentation sites, crawled by `rag-drg fetch --manuals` |
+| Kinetics | RMG and Arkane user guides, theory and API reference; Cantera 3.2 user guide, YAML input reference, science reference, Python API and examples; Ansys Chemkin 2026 R1 Input, Theory, Getting Started and API manuals; the MESS (master equation) manual and example inputs | the projects' documentation sites, crawled by `rag-drg fetch --manuals` (MESS: downloaded from its repository) |
 | HPC | Slurm/PBS essentials (submit, query, quota), submit templates for each ESS (programs called by absolute path, no `module load`), one card per cluster with the install paths | `knowledge/hpc/` |
 | Projects | Per-project protocol/convention cards, paper notes, paper PDFs | `knowledge/projects/`, `papers/` |
 | Lessons | Corrections recorded by agents/people, reviewed via PR | `knowledge/lessons/` |
@@ -140,7 +140,7 @@ manuals. Two ways to add them, and you can use both:
 ```bash
 bin/rag-drg fetch --manuals     # the manuals vendors publish openly: ORCA 5 and 6, Q-Chem 6.1,
                                 # Gaussian 09 reference and 16 keyword pages, Molpro, CFOUR,
-                                # RMG, Cantera, Chemkin
+                                # RMG, Cantera, Chemkin, MESS
 ```
 
 This downloads several hundred MB. The PDFs take a few minutes; the Gaussian, CFOUR, RMG, Cantera and

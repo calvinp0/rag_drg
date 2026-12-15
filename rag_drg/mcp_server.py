@@ -41,7 +41,7 @@ Use it BEFORE you:
 - write a submit script or run scheduler/quota commands on a cluster,
 - make claims about what a program/method can or cannot do.
 
-Pass `software` (orca, gaussian, qchem, psi4, molpro, pyscf, arc, arkane, rmg, cantera, chemkin) and `version` when you know them.
+Pass `software` (orca, gaussian, qchem, psi4, molpro, pyscf, arc, arkane, rmg, cantera, chemkin, mess) and `version` when you know them.
 Use `doc_type="reference"` for keywords/syntax and `doc_type="theory"` for method background.
 Use `lookup_level_of_theory` before translating a method/functional between codes.
 Results tagged `lesson` or `gotcha` are corrections the group has already made - follow them.
