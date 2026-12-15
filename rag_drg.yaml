@@ -27,6 +27,7 @@ program_domains:
   rmg: kinetics
   cantera: kinetics
   chemkin: kinetics
+  mess: kinetics
 
 sources:
   # ------------------------------------------------------------------ curated
@@ -396,6 +397,26 @@ sources:
     software: chemkin
     version: "2026R1"
     manual: true
+
+  # MESS (Master Equation System Solver, Georgievskii and Klippenstein, Argonne): the manual and
+  # the example inputs from the Auto-Mech/MESS repository (Apache-2.0). Two small downloads, no
+  # clone. The manual is dated April 2016 and is the only one in the repository; a newer text
+  # manual on the Argonne PAPR site can be saved into the same folder by hand.
+  # Not pymess.readthedocs.io: that is an unrelated ecology package with the same acronym.
+  - name: mess-manual
+    type: local
+    path: sources/mess/manual
+    domain: kinetics
+    software: mess
+    doc_type_rules:
+      - {glob: "*.inp", doc_type: template}
+      - {glob: "*.dat", doc_type: template}
+    download:
+      - "https://raw.githubusercontent.com/Auto-Mech/MESS/master/manuals/manual_4_23_16.pdf"
+      - "https://raw.githubusercontent.com/Auto-Mech/MESS/master/examples/mess.inp"
+      - "https://raw.githubusercontent.com/Auto-Mech/MESS/master/examples/messabs.inp"
+      - "https://raw.githubusercontent.com/Auto-Mech/MESS/master/examples/messpf.inp"
+      - "https://raw.githubusercontent.com/Auto-Mech/MESS/master/examples/messsym.inp"
 
   # ---------------------------------------------------------------------- HPC
   # Cluster user guides you export as HTML/PDF/MD (sources/hpc/<cluster>/...).

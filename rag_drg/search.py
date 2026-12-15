@@ -52,7 +52,7 @@ SOFTWARE_NAMES = {
     "qchem": "qchem", "q-chem": "qchem", "psi4": "psi4", "pyscf": "pyscf", "molpro": "molpro",
     "cfour": "cfour", "terachem": "terachem",
     "arc": "arc", "arkane": "arkane",
-    "rmg": "rmg", "rmg-py": "rmg", "cantera": "cantera", "chemkin": "chemkin",
+    "rmg": "rmg", "rmg-py": "rmg", "cantera": "cantera", "chemkin": "chemkin", "mess": "mess",
 }
 NAMED_SOFTWARE_BOOST = 1.3
 # A query that asks for an example or a template ("Example ARC input for ...", "Slurm submit script

@@ -9,7 +9,7 @@ are not read again.
 `sources/terachem/1.9/`) is indexed with those two names as its `software` and `version`,
 without an entry in `rag_drg.yaml`. Delete the folder and its entries leave the index. The
 folder is filed as an electronic-structure manual (domain `ess`) unless `program_domains` in
-`rag_drg.yaml` names another domain for the program, as it does for `chemkin`, `rmg` and `cantera`. Add an
+`rag_drg.yaml` names another domain for the program, as it does for `chemkin`, `mess`, `rmg` and `cantera`. Add an
 entry in `rag_drg.yaml` only when the folder needs other settings (a download, a different
 `doc_type`, several versions).
 
@@ -46,6 +46,7 @@ fetches everything the vendors publish openly into the folders here (or `sources
 | `cfour-manual` | CFOUR online manual (v2.1), page by page | crawl of the wiki's print view at cfour.uni-mainz.de (several minutes) |
 | `rmg-docs` | RMG-Py documentation: RMG and Arkane user guides, theory, API reference (about 200 pages) | crawl of reactionmechanismgenerator.github.io/RMG-Py (about 2 minutes) |
 | `cantera-docs` | Cantera 3.2 documentation: user guide, science and YAML reference, Python API and examples (about 140 pages) | crawl of cantera.org/3.2 (about 3 minutes) |
+| `mess-manual` | MESS (Master Equation System Solver) manual PDF, dated April 2016, and four example inputs | download from the Auto-Mech/MESS repository on GitHub (seconds) |
 | `chemkin-manual` | Ansys Chemkin 2026 R1: Input, Theory, Getting Started and API manuals (about 800 pages) | crawl of the public pages of ansyshelp.ansys.com (about 10 minutes) |
 
 Crawls that somebody already did are not repeated: a packed copy in `snapshots/` (RMG, Cantera, Chemkin)
